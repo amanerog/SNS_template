@@ -1,0 +1,20 @@
+## ── MLflow Tracking Server — Service ─────────────────────────────────────────
+# NodePort 30500 exposes the UI on the Minikube node IP.
+# Access it with: minikube service mlflow-service --url
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow-service
+  labels:
+    app: mlflow
+spec:
+  selector:
+    app: mlflow
+  type: NodePort
+  ports:
+    - name: http
+      protocol: TCP
+      port: 5000          # cluster-internal port
+      targetPort: 5000    # container port
+      nodePort: 30500     # external port on the Minikube node IP

@@ -1,0 +1,29 @@
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question": "What is the main topic of the documents?",
+      "expected_keywords": []
+    },
+    {
+      "id": "q2",
+      "question": "What are the key findings or conclusions?",
+      "expected_keywords": []
+    },
+    {
+      "id": "q3",
+      "question": "What methodology or approach is described?",
+      "expected_keywords": []
+    },
+    {
+      "id": "q4",
+      "question": "What are the main recommendations or action items?",
+      "expected_keywords": []
+    },
+    {
+      "id": "q5",
+      "question": "What data or evidence is presented to support the claims?",
+      "expected_keywords": []
+    }
+  ]
+}

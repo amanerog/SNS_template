@@ -1,0 +1,47 @@
+# ── Stage 1: build dependencies ───────────────────────────────────────────────
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+
+# System build deps required by some Python packages (e.g. chromadb, tokenizers)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+
+# ── Stage 2: runtime ──────────────────────────────────────────────────────────
+FROM python:3.11-slim
+
+LABEL maintainer="rag-poc"
+LABEL description="RAG Document Management System — Ingest / Trainer"
+
+WORKDIR /app
+
+# Copy installed packages from builder
+COPY --from=builder /install /usr/local
+
+# Copy application source
+COPY config/  config/
+COPY src/     src/
+COPY scripts/ scripts/
+COPY eval/    eval/
+
+# Pre-download the default embedding model at image-build time so the
+# container can run fully offline.  Override ARG to bake a different model.
+ARG EMBEDDING_MODEL=all-MiniLM-L6-v2
+ENV EMBEDDING_MODEL=${EMBEDDING_MODEL}
+RUN python -c \
+    "from sentence_transformers import SentenceTransformer; \
+     SentenceTransformer('${EMBEDDING_MODEL}')"
+
+# Runtime directories are provided as bind-mounts in docker run / K8s
+RUN mkdir -p data/docs data/index logs
+
+VOLUME ["/app/data", "/app/logs"]
+
+# Default command: run full ingestion pipeline
+CMD ["python", "scripts/run_ingest.py"]

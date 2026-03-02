@@ -1,0 +1,22 @@
+## ── MLflow Persistent Volume Claim ───────────────────────────────────────────
+# Stores:
+#   /mlflow/data/mlflow.db      — SQLite tracking database
+#   /mlflow/data/artifacts/     — logged artifacts (logs, manifests)
+#
+# storageClassName: standard is Minikube's default provisioner.
+# Change to your cluster's class for other environments.
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow-pvc
+  labels:
+    app: mlflow
+    component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: standard   # Minikube default; change for production

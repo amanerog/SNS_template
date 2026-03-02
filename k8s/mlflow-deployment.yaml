@@ -1,0 +1,61 @@
+## ── MLflow Tracking Server — Deployment ──────────────────────────────────────
+# Uses a Recreate strategy because SQLite does not support concurrent writers.
+# Image is built locally and loaded into Minikube via:
+#   eval $(minikube docker-env) && docker build -f mlflow/Dockerfile.mlflow -t rag-mlflow:latest .
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  # Recreate prevents two pods competing for the SQLite file
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      containers:
+        - name: mlflow
+          image: rag-mlflow:latest
+          # Never pull from a registry — use the locally-built image
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - name: mlflow-storage
+              mountPath: /mlflow/data
+      volumes:
+        - name: mlflow-storage
+          persistentVolumeClaim:
+            claimName: mlflow-pvc

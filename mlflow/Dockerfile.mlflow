@@ -1,0 +1,29 @@
+# ── MLflow Tracking Server ────────────────────────────────────────────────────
+FROM python:3.11-slim
+
+LABEL maintainer="rag-poc"
+LABEL description="MLflow Tracking Server with SQLite backend"
+
+# psutil is required by MLflow workers
+RUN pip install --no-cache-dir \
+        "mlflow>=2.14.0" \
+        "psutil>=5.9.0"
+
+# Persistent data directory:
+#   /mlflow/data/mlflow.db   — SQLite backend store
+#   /mlflow/data/artifacts/  — artifact root
+RUN mkdir -p /mlflow/data/artifacts
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c \
+        "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" \
+        || exit 1
+
+CMD ["mlflow", "server", \
+     "--backend-store-uri", "sqlite:////mlflow/data/mlflow.db", \
+     "--default-artifact-root", "/mlflow/data/artifacts", \
+     "--host", "0.0.0.0", \
+     "--port", "5000", \
+     "--workers", "2"]
